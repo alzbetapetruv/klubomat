@@ -4,5 +4,5 @@
   Viz NAVOD.md, krok 2.
 */
 window.KLUBOMAT_NASTAVENI = {
-  apiUrl: ''
+  apiUrl: 'https://script.google.com/macros/s/AKfycbxqP8Br-f9uGc7ixyGzGFbUFoOQr--2Q5ueY-qUMJdB_BNn2AGvWzuxZkOpgG54F3uj6Q/exec'
 };
