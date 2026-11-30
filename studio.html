@@ -91,6 +91,7 @@ const $ = id => document.getElementById(id);
 let adminPw = '';
 let server = [];          // seznam průzkumů ze serveru
 let current = null;       // {config, klic, publishedVersion}
+let unlockedKey = null;   // odemčený soukromý klíč otevřeného průzkumu (jen v paměti)
 let openMission = 0;
 let previewReady = false;
 
@@ -141,6 +142,16 @@ async function askPassword(title, text, twice){
 }
 function flash(text, kind){ const n = el('div', { class: 'notice ' + (kind || 'ok'), text, style: 'position:fixed;right:20px;bottom:20px;z-index:60;max-width:420px;box-shadow:0 10px 30px rgba(0,0,0,.15)' }); document.body.append(n); setTimeout(() => n.remove(), 5000); }
 
+function todayIso(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function czDate(iso){ const p = String(iso).split('-'); return Number(p[2]) + '. ' + Number(p[1]) + '. ' + p[0]; }
+function statusTag(s, cfg){
+  const od = (cfg && cfg.opensAt) || s.od, doo = (cfg && cfg.closesAt) || s.do, t = todayIso();
+  if (!s.aktivni) return el('span', { class: 'tag off', text: 'pozastaveno' });
+  if (doo && t > doo) return el('span', { class: 'tag off', text: 'ukončeno ' + czDate(doo) });
+  if (od && t < od) return el('span', { class: 'tag draft', text: 'začne ' + czDate(od) });
+  return el('span', { class: 'tag on', text: 'sbírá data' + (doo ? ' do ' + czDate(doo) : '') });
+}
+
 /* ---------- přihlášení ---------- */
 async function login(){
   adminPw = $('adminPw').value;
@@ -153,7 +164,7 @@ $('adminPw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); 
 
 /* ---------- domů ---------- */
 function renderHome(){
-  current = null;
+  current = null; unlockedKey = null;
   const app = $('app'); app.innerHTML = '';
   if (!API) app.append(el('div', { class: 'notice warn' }, 'Studio ještě není propojené s Google Apps Scriptem (chybí adresa v souboru ', el('code', { text: 'nastaveni.js' }), '). Průzkumy můžeš upravovat a zkoušet v náhledu, ale zveřejnit a stahovat data půjde až po propojení. Postup je v NAVOD.md.'));
   else if (!adminPw) app.append(el('div', { class: 'notice info', text: 'Přihlas se heslem správce vpravo nahoře. Uvidíš pak i průzkumy, které už běží.' }));
@@ -166,7 +177,7 @@ function renderHome(){
     const name = (d && d.config.name) || (s && s.nazev) || id;
     list.append(el('div', { class: 'item' },
       el('div', { class: 'grow' }, el('div', { style: 'font-weight:700', text: name }), el('div', { class: 'muted', text: 'kód: ' + id + (s ? ' · odpovědí: ' + s.pocet + ' · upraveno ' + (s.upraveno || '') : '') })),
-      s ? el('span', { class: 'tag ' + (s.aktivni ? 'on' : 'off'), text: s.aktivni ? 'sbírá data' : 'pozastaveno' }) : el('span', { class: 'tag draft', text: 'jen koncept' }),
+      s ? statusTag(s, d && d.config) : el('span', { class: 'tag draft', text: 'jen koncept' }),
       el('button', { class: 'b', title: 'Založit nový průzkum se stejnými misemi', onclick: () => duplicateSurvey(id) }, 'Duplikovat'),
       el('button', { class: 'b', onclick: () => openSurvey(id) }, 'Otevřít')));
   });
@@ -180,14 +191,11 @@ function renderHome(){
       el('li', { text: 'Excel stáhneš na kartě Data. Rozšifruje se až u tebe v počítači heslem k datům.' }))));
 }
 
-async function sourceConfig(id){
-  const d = loadDrafts()[id];
-  if (d) return d.config;
-  return (await api({ action: 'detail', id })).config;
-}
 async function duplicateSurvey(id){
-  let src; try { src = await sourceConfig(id); } catch (e) { return flash(e.message, 'err'); }
-  newSurvey(src);
+  let rec; try { rec = await loadRecord(id); } catch (e) { return flash(e.message, 'err'); }
+  let key; try { key = await unlock(rec, 'Bez něj nejde průzkum duplikovat.'); } catch (e) { return flash(e.message, 'err'); }
+  if (!key) return;
+  newSurvey(clone(rec.config));
 }
 async function newSurvey(source){
   source = source && source.missions ? source : null;
@@ -203,19 +211,37 @@ async function newSurvey(source){
   const keys = await K.generateKeys();
   const klic = await K.wrapPrivateKey(keys.privateKey, pw);
   const config = clone(source || window.KLUBOMAT_VYCHOZI);
-  config.id = id; config.name = r; config.version = 1; config.publicKey = keys.publicJwk;
-  current = { config, klic, publishedVersion: 0 };
+  config.id = id; config.name = r; config.version = 1; config.publicKey = keys.publicJwk; delete config.opensAt; delete config.closesAt;
+  current = { config, klic, publishedVersion: 0 }; unlockedKey = keys.privateKey;
   saveDraft();
   download('klubomat-klic-' + id + '.json', new Blob([JSON.stringify({ pruzkum: id, klic }, null, 1)], { type: 'application/json' }));
   flash('Průzkum je založený. Stáhla se i záloha klíče (bez hesla je nepoužitelná).');
   openMission = 0; renderEditor();
 }
 
-async function openSurvey(id){
+/* Každý průzkum se otevírá jen s heslem k datům */
+async function loadRecord(id){
   const d = loadDrafts()[id];
-  if (d) { current = d; openMission = 0; return renderEditor(); }
-  try { const r = await api({ action: 'detail', id }); current = { config: r.config, klic: r.klic, publishedVersion: r.config.version }; saveDraft(); openMission = 0; renderEditor(); }
-  catch (e) { flash(e.message, 'err'); }
+  if (d && d.klic) return d;
+  const r = await api({ action: 'detail', id });
+  return { config: r.config, klic: r.klic, publishedVersion: r.config.version };
+}
+async function unlock(rec, purpose){
+  if (!rec.klic) throw new Error('K průzkumu chybí šifrovací klíč. Obnov ho ze zálohy.');
+  const name = rec.config.name || rec.config.id;
+  let text = 'Zadej heslo k datům průzkumu „' + name + '“.' + (purpose ? ' ' + purpose : '');
+  while (true) {
+    const pw = await askPassword('Heslo k průzkumu', text, false);
+    if (!pw) return null;
+    try { return await K.unwrapPrivateKey(rec.klic, pw); }
+    catch (e) { text = 'Heslo nesedí, zkus to znovu. Průzkum: „' + name + '“.'; }
+  }
+}
+async function openSurvey(id){
+  let rec; try { rec = await loadRecord(id); } catch (e) { return flash(e.message, 'err'); }
+  let key; try { key = await unlock(rec); } catch (e) { return flash(e.message, 'err'); }
+  if (!key) return;
+  current = rec; unlockedKey = key; saveDraft(); openMission = 0; renderEditor();
 }
 
 /* ---------- editor ---------- */
@@ -341,7 +367,7 @@ function renderEditor(){
     el('button', { class: 'b', onclick: async () => { if (API && adminPw) { try { server = (await api({ action: 'seznam' })).pruzkumy || []; } catch(e){} } renderHome(); } }, '← Průzkumy'),
     el('h2', { class: 'grow', style: 'margin:0 8px;font-size:22px', text: c.name || c.id }),
     el('button', { class: 'b s', title: 'Založit nový průzkum se stejnými misemi', onclick: () => newSurvey(clone(c)) }, 'Duplikovat'),
-    s ? el('span', { class: 'tag ' + (s.aktivni ? 'on' : 'off'), text: s.aktivni ? 'sbírá data' : 'pozastaveno' }) : el('span', { class: 'tag draft', text: 'koncept' })));
+    s ? statusTag(s, c) : el('span', { class: 'tag draft', text: 'koncept' })));
 
   // zveřejnění
   const pub = el('div', { class: 'card' }, el('h2', { text: 'Zveřejnění a data' }));
@@ -349,7 +375,11 @@ function renderEditor(){
     const inp = el('input', { class: 't', readonly: true, value: gameUrl(c.id) });
     pub.append(el('div', { class: 'muted', text: 'Odkaz pro děti:' }), el('div', { class: 'linkBox' }, inp, el('button', { class: 'b', onclick: () => { inp.select(); navigator.clipboard && navigator.clipboard.writeText(inp.value); flash('Odkaz zkopírován.'); } }, 'Kopírovat')));
   }
-  const changed = !s || (current.publishedVersion || 0) < (c.version || 1) || current.dirty;
+  const dateInput = (key) => { const i = el('input', { class: 't', type: 'date', style: 'max-width:200px' }); i.value = c[key] || ''; i.addEventListener('change', () => { if (i.value) c[key] = i.value; else delete c[key]; saveDraft(); }); return i; };
+  pub.append(el('div', { class: 'row', style: 'margin-top:12px;align-items:flex-end' },
+    el('div', null, el('label', { class: 'f', text: 'Sběr začíná (nepovinné)' }), dateInput('opensAt')),
+    el('div', null, el('label', { class: 'f', text: 'Poslední den sběru (nepovinné)' }), dateInput('closesAt'))),
+    el('p', { class: 'muted', text: 'Po posledním dni hra dětem ukáže, že sběr skončil, a server už odpovědi nepřijme. Termín začne platit po kliknutí na Zveřejnit.' }));
   pub.append(el('div', { class: 'row', style: 'margin-top:12px' },
     el('button', { class: 'b p', disabled: !API || !adminPw, onclick: publish }, s ? 'Zveřejnit změny' : 'Zveřejnit průzkum'),
     s ? el('button', { class: 'b', disabled: !adminPw, onclick: () => setActive(!s.aktivni) }, s.aktivni ? 'Pozastavit sběr' : 'Znovu spustit sběr') : null,
@@ -415,9 +445,12 @@ async function exportExcel(){
   const c = current.config;
   let r; try { r = await api({ action: 'export', id: c.id }); } catch (e) { return flash(e.message, 'err'); }
   if (!r.radky.length) return flash('Zatím tu nejsou žádné odpovědi.', 'warn');
-  const pw = await askPassword('Odemknout data', 'Zadej heslo k datům průzkumu „' + (c.name || c.id) + '“. Data se rozšifrují jen tady v počítači.', false);
-  if (!pw) return;
-  let key; try { key = await K.unwrapPrivateKey(r.klic || current.klic, pw); } catch (e) { return flash(e.message, 'err'); }
+  let key = unlockedKey;
+  if (!key) {
+    const pw = await askPassword('Odemknout data', 'Zadej heslo k datům průzkumu „' + (c.name || c.id) + '“. Data se rozšifrují jen tady v počítači.', false);
+    if (!pw) return;
+    try { key = await K.unwrapPrivateKey(r.klic || current.klic, pw); } catch (e) { return flash(e.message, 'err'); }
+  }
   const cfgCols = K.columnsFor(c);
   const extraKeys = new Set();
   const records = []; let bad = 0;
