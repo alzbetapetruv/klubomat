@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Klubomat Studio</title>
+<style>
+:root{--ink:#1d1145;--text:#2a2546;--muted:#6d6889;--line:#e3dff2;--bg:#f6f4fc;--card:#fff;--brand:#5b34e6;--brandL:#efe9ff;--ok:#1f9f58;--warn:#b35c00;--warnBg:#fff4e5;--err:#c9184a;--errBg:#ffe9ee;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);color:var(--text);background:var(--bg);font-size:15px}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;padding:12px 20px;background:var(--ink);color:#fff}
+header h1{margin:0;font-size:19px;font-weight:800;letter-spacing:.02em}
+header h1 span{color:#ffd23f}
+header .sp{flex:1}
+header input{padding:7px 10px;border-radius:8px;border:0;font:inherit;width:190px}
+.pill{padding:4px 10px;border-radius:99px;font-size:13px;font-weight:700;background:rgba(255,255,255,.15)}
+.pill.ok{background:#1f9f58}.pill.err{background:#c9184a}
+button{font:inherit;cursor:pointer}
+.b{padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--text);font-weight:700}
+.b:hover{border-color:var(--brand)}
+.b.p{background:var(--brand);border-color:var(--brand);color:#fff}
+.b.s{padding:5px 9px;font-size:13px}
+.b.danger{color:var(--err)}
+.b:disabled{opacity:.45;cursor:not-allowed}
+main{max-width:1320px;margin:0 auto;padding:20px}
+.notice{padding:12px 14px;border-radius:12px;margin:0 0 14px;line-height:1.45}
+.notice.warn{background:var(--warnBg);color:var(--warn)}
+.notice.err{background:var(--errBg);color:var(--err)}
+.notice.ok{background:#e7f8ee;color:var(--ok)}
+.notice.info{background:var(--brandL);color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:22px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:18px}
+.card h3{margin:0;font-size:16px}
+.muted{color:var(--muted);font-size:13px}
+label.f{display:block;margin:10px 0 4px;font-weight:700;font-size:13px}
+input.t,textarea.t,select.t{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--text)}
+textarea.t{min-height:70px;resize:vertical;line-height:1.4}
+textarea.opts{min-height:150px;font-family:inherit}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row > .grow{flex:1;min-width:160px}
+.chk{display:flex;align-items:center;gap:7px;margin:8px 0;font-weight:600}
+.list .item{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.list .item:last-child{border:0}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;background:var(--brandL);color:var(--brand)}
+.tag.on{background:#e7f8ee;color:var(--ok)}.tag.off{background:#eee;color:#777}.tag.draft{background:var(--warnBg);color:var(--warn)}
+.mission{border:1px solid var(--line);border-radius:14px;margin:10px 0;background:#fff}
+.mission > .mh{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer}
+.mission > .mh .num{flex:none;width:30px;height:30px;border-radius:9px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800}
+.mission > .mh .ttl{flex:1;font-weight:700}
+.mission > .mb{padding:4px 16px 16px;border-top:1px solid var(--line)}
+.mission.open{border-color:var(--brand);box-shadow:0 0 0 3px var(--brandL)}
+.blk{margin:12px 0;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.blk .bh{display:flex;align-items:center;gap:8px}
+.blk .bh .tag{flex:none}
+.blk .bh .grow{flex:1}
+.preview{position:sticky;top:76px}
+.phoneFrame{width:390px;height:760px;border-radius:36px;border:8px solid var(--ink);overflow:hidden;background:#22107a;box-shadow:0 20px 50px rgba(29,17,69,.25)}
+.phoneFrame iframe{width:100%;height:100%;border:0}
+.modalBg{position:fixed;inset:0;z-index:50;background:rgba(29,17,69,.45);display:grid;place-items:center;padding:20px}
+.modal{width:min(520px,100%);background:#fff;border-radius:18px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 8px;font-size:19px}
+.linkBox{display:flex;gap:8px;margin-top:8px}
+.linkBox input{flex:1}
+code{background:var(--bg);padding:1px 6px;border-radius:6px}
+@media (max-width:980px){.grid{grid-template-columns:1fr}.preview{position:static}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Klubomat <span>Studio</span></h1>
+  <span class="sp"></span>
+  <span class="pill" id="conn">nepřihlášeno</span>
+  <input type="password" id="adminPw" placeholder="Heslo správce" autocomplete="current-password">
+  <button class="b s" id="loginBtn">Přihlásit</button>
+</header>
+<main id="app"></main>
+
+<script src="./nastaveni.js"></script>
+<script src="./shared.js"></script>
+<script src="./vychozi-pruzkum.js"></script>
+<script>
+(function(){
+'use strict';
+const K = window.Klubomat;
+const API = ((window.KLUBOMAT_NASTAVENI || {}).apiUrl || '').trim();
+const DRAFTS = 'klubomat_studio_drafty';
+const $ = id => document.getElementById(id);
+let adminPw = '';
+let server = [];          // seznam průzkumů ze serveru
+let current = null;       // {config, klic, publishedVersion}
+let openMission = 0;
+let previewReady = false;
+
+/* ---------- utility ---------- */
+function el(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  if (attrs) for (const [k,v] of Object.entries(attrs)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v;
+    else if (k === 'value') e.value = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  kids.flat().forEach(c => { if (c != null) e.append(c.nodeType ? c : document.createTextNode(c)); });
+  return e;
+}
+const clone = o => JSON.parse(JSON.stringify(o));
+function slug(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 28) || 'otazka'; }
+function uniqueId(base){ const ids = new Set(current.config.missions.flatMap(m => m.blocks.map(b => b.id))); let id = slug(base), i = 2; while (ids.has(id)) id = slug(base).slice(0, 25) + '_' + i++; return id; }
+function loadDrafts(){ try { return JSON.parse(localStorage.getItem(DRAFTS) || '{}'); } catch(e){ return {}; } }
+function saveDraft(){ if (!current) return; const d = loadDrafts(); d[current.config.id] = current; try { localStorage.setItem(DRAFTS, JSON.stringify(d)); } catch(e){} }
+function download(name, blob){ const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+function gameUrl(id){ return new URL('index.html?p=' + encodeURIComponent(id), location.href).href; }
+async function api(body){ return K.api(Object.assign({ heslo: adminPw }, body)); }
+
+function modal(title, bodyNodes, buttons){
+  return new Promise(resolve => {
+    const bg = el('div', { class: 'modalBg' });
+    const close = v => { bg.remove(); resolve(v); };
+    bg.append(el('div', { class: 'modal' }, el('h3', { text: title }), ...bodyNodes,
+      el('div', { class: 'row', style: 'justify-content:flex-end;margin-top:16px' }, ...buttons.map(b => el('button', { class: 'b' + (b.primary ? ' p' : ''), onclick: () => close(b.value ? b.value() : b.v) }, b.label)))));
+    document.body.append(bg);
+    const first = bg.querySelector('input'); if (first) first.focus();
+  });
+}
+async function askPassword(title, text, twice){
+  const a = el('input', { class: 't', type: 'password', placeholder: 'Heslo k datům', autocomplete: 'new-password' });
+  const b = twice ? el('input', { class: 't', type: 'password', placeholder: 'Heslo znovu', style: 'margin-top:8px', autocomplete: 'new-password' }) : null;
+  const err = el('div', { class: 'notice err', style: 'display:none;margin-top:10px' });
+  while (true) {
+    const v = await modal(title, [el('p', { class: 'muted', text }), a, b, err], [{ label: 'Zrušit', v: null }, { label: 'Pokračovat', primary: true, value: () => [a.value, b ? b.value : a.value] }]);
+    if (!v) return null;
+    if (twice && v[0].length < 10) { err.textContent = 'Heslo musí mít aspoň 10 znaků.'; err.style.display = 'block'; continue; }
+    if (v[0] !== v[1]) { err.textContent = 'Hesla se neshodují.'; err.style.display = 'block'; continue; }
+    if (!v[0]) continue;
+    return v[0];
+  }
+}
+function flash(text, kind){ const n = el('div', { class: 'notice ' + (kind || 'ok'), text, style: 'position:fixed;right:20px;bottom:20px;z-index:60;max-width:420px;box-shadow:0 10px 30px rgba(0,0,0,.15)' }); document.body.append(n); setTimeout(() => n.remove(), 5000); }
+
+/* ---------- přihlášení ---------- */
+async function login(){
+  adminPw = $('adminPw').value;
+  if (!API) { flash('V nastaveni.js chybí adresa Apps Scriptu. Studio teď funguje jen pro úpravy a náhled.', 'warn'); return; }
+  try { const r = await api({ action: 'seznam' }); server = r.pruzkumy || []; $('conn').textContent = 'přihlášeno'; $('conn').className = 'pill ok'; renderHome(); }
+  catch (e) { adminPw = ''; $('conn').textContent = 'chyba'; $('conn').className = 'pill err'; flash(e.message, 'err'); }
+}
+$('loginBtn').addEventListener('click', login);
+$('adminPw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+
+/* ---------- domů ---------- */
+function renderHome(){
+  current = null;
+  const app = $('app'); app.innerHTML = '';
+  if (!API) app.append(el('div', { class: 'notice warn' }, 'Studio ještě není propojené s Google Apps Scriptem (chybí adresa v souboru ', el('code', { text: 'nastaveni.js' }), '). Průzkumy můžeš upravovat a zkoušet v náhledu, ale zveřejnit a stahovat data půjde až po propojení. Postup je v NAVOD.md.'));
+  else if (!adminPw) app.append(el('div', { class: 'notice info', text: 'Přihlas se heslem správce vpravo nahoře. Uvidíš pak i průzkumy, které už běží.' }));
+  const drafts = loadDrafts();
+  const ids = new Set([...server.map(s => s.id), ...Object.keys(drafts)]);
+  const list = el('div', { class: 'list' });
+  if (!ids.size) list.append(el('p', { class: 'muted', text: 'Zatím tu nic není. Začni novým průzkumem.' }));
+  [...ids].sort().forEach(id => {
+    const s = server.find(x => x.id === id); const d = drafts[id];
+    const name = (d && d.config.name) || (s && s.nazev) || id;
+    list.append(el('div', { class: 'item' },
+      el('div', { class: 'grow' }, el('div', { style: 'font-weight:700', text: name }), el('div', { class: 'muted', text: 'kód: ' + id + (s ? ' · odpovědí: ' + s.pocet + ' · upraveno ' + (s.upraveno || '') : '') })),
+      s ? el('span', { class: 'tag ' + (s.aktivni ? 'on' : 'off'), text: s.aktivni ? 'sbírá data' : 'pozastaveno' }) : el('span', { class: 'tag draft', text: 'jen koncept' }),
+      el('button', { class: 'b', title: 'Založit nový průzkum se stejnými misemi', onclick: () => duplicateSurvey(id) }, 'Duplikovat'),
+      el('button', { class: 'b', onclick: () => openSurvey(id) }, 'Otevřít')));
+  });
+  app.append(el('div', { class: 'card' }, el('div', { class: 'row' }, el('h2', { class: 'grow', style: 'margin:0', text: 'Průzkumy' }), el('button', { class: 'b p', onclick: () => newSurvey() }, '+ Nový průzkum')), list));
+  app.append(el('div', { class: 'card' }, el('h2', { text: 'Jak to funguje' }),
+    el('ol', { style: 'line-height:1.6;margin:0;padding-left:20px' },
+      el('li', { text: 'Založ průzkum pro obec. Nastavíš si heslo k datům, které zná jen výzkumný tým.' }),
+      el('li', { text: 'Uprav mise a odpovědi. Vpravo vidíš, jak hra vypadá na mobilu.' }),
+      el('li', { text: 'Klikni na Zveřejnit a pošli odkaz partnerům (NZDM, OSPOD, školy).' }),
+      el('li', { text: 'Odpovědi se šifrují už v telefonu dítěte. V tabulce Google jsou jen nečitelné znaky.' }),
+      el('li', { text: 'Excel stáhneš na kartě Data. Rozšifruje se až u tebe v počítači heslem k datům.' }))));
+}
+
+async function sourceConfig(id){
+  const d = loadDrafts()[id];
+  if (d) return d.config;
+  return (await api({ action: 'detail', id })).config;
+}
+async function duplicateSurvey(id){
+  let src; try { src = await sourceConfig(id); } catch (e) { return flash(e.message, 'err'); }
+  newSurvey(src);
+}
+async function newSurvey(source){
+  source = source && source.missions ? source : null;
+  const name = el('input', { class: 't', placeholder: 'např. Louny 2026' });
+  const intro = source ? [el('p', { class: 'muted', text: 'Nový průzkum dostane stejné mise, úvod i konec jako „' + (source.name || source.id) + '“. Data a heslo k datům budou samostatné. Nezapomeň upravit místní názvy (místa, organizace).' })] : [];
+  const r = await modal(source ? 'Duplikovat průzkum' : 'Nový průzkum', [...intro, el('label', { class: 'f', text: 'Název nového průzkumu (uvidí ho jen tým)' }), name, el('p', { class: 'muted', text: 'Kód do odkazu se vytvoří z názvu, např. louny-2026.' })], [{ label: 'Zrušit', v: null }, { label: 'Pokračovat', primary: true, value: () => name.value.trim() }]);
+  if (!r) return;
+  const id = slug(r).replace(/_/g, '-');
+  if (loadDrafts()[id] || server.find(s => s.id === id)) return flash('Průzkum s kódem „' + id + '“ už existuje.', 'err');
+  const pw = await askPassword('Heslo k datům', 'Tímto heslem se budou odemykat odpovědi dětí. Ulož si ho do správce hesel a sdílej jen s výzkumným týmem. Když se ztratí, data už nepůjde otevřít.', true);
+  if (!pw) return;
+  flash('Vytvářím šifrovací klíče…', 'info');
+  const keys = await K.generateKeys();
+  const klic = await K.wrapPrivateKey(keys.privateKey, pw);
+  const config = clone(source || window.KLUBOMAT_VYCHOZI);
+  config.id = id; config.name = r; config.version = 1; config.publicKey = keys.publicJwk;
+  current = { config, klic, publishedVersion: 0 };
+  saveDraft();
+  download('klubomat-klic-' + id + '.json', new Blob([JSON.stringify({ pruzkum: id, klic }, null, 1)], { type: 'application/json' }));
+  flash('Průzkum je založený. Stáhla se i záloha klíče (bez hesla je nepoužitelná).');
+  openMission = 0; renderEditor();
+}
+
+async function openSurvey(id){
+  const d = loadDrafts()[id];
+  if (d) { current = d; openMission = 0; return renderEditor(); }
+  try { const r = await api({ action: 'detail', id }); current = { config: r.config, klic: r.klic, publishedVersion: r.config.version }; saveDraft(); openMission = 0; renderEditor(); }
+  catch (e) { flash(e.message, 'err'); }
+}
+
+/* ---------- editor ---------- */
+let previewTimer = null;
+function pushPreview(goto){
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => {
+    const f = $('pv'); if (!f || !f.contentWindow) return;
+    f.contentWindow.postMessage({ type: 'klubomat-nahled', config: current.config, goto }, '*');
+  }, 150);
+  saveDraft();
+}
+window.addEventListener('message', e => { if (e.data && e.data.type === 'klubomat-nahled-pripraven' && current) pushPreview(openMission); });
+
+function field(label, obj, key, opts){
+  opts = opts || {};
+  const inp = opts.area ? el('textarea', { class: 't' + (opts.cls ? ' ' + opts.cls : ''), placeholder: opts.ph || '' }) : el('input', { class: 't', type: opts.type || 'text', placeholder: opts.ph || '' });
+  inp.value = opts.get ? opts.get() : (obj[key] ?? '');
+  inp.addEventListener('input', () => { if (opts.set) opts.set(inp.value); else obj[key] = opts.type === 'number' ? Number(inp.value) : inp.value; if (opts.onChange) opts.onChange(); pushPreview(opts.goto); });
+  return el('div', null, el('label', { class: 'f', text: label }), inp, opts.help ? el('div', { class: 'muted', style: 'margin-top:4px', text: opts.help }) : null);
+}
+function check(label, obj, key, onChange, goto){
+  const c = el('input', { type: 'checkbox' }); c.checked = !!obj[key];
+  c.addEventListener('change', () => { obj[key] = c.checked; if (onChange) onChange(); pushPreview(goto); });
+  return el('label', { class: 'chk' }, c, label);
+}
+function optionsToText(b){
+  const line = o => (o.emoji ? o.emoji + ' ' : '') + o.text;
+  if (b.categories) return b.categories.map(c => (c.title ? '# ' + c.title + '\n' : '') + (c.options || []).map(line).join('\n')).join('\n\n');
+  return (b.options || []).map(line).join('\n');
+}
+function textToOptions(b, txt){
+  const cats = []; const plain = []; let cur = null;
+  txt.split('\n').forEach(raw => {
+    const l = raw.trim(); if (!l) return;
+    if (l.startsWith('#')) { cur = { title: l.replace(/^#+/, '').trim(), options: [] }; cats.push(cur); return; }
+    const m = l.match(/^(\S+)\s+(.+)$/); let emoji = '⭐', text = l;
+    if (m && !/[\p{L}\p{N}]/u.test(m[1])) { emoji = m[1]; text = m[2].trim(); }
+    (cur ? cur.options : plain).push({ emoji, text });
+  });
+  delete b.options; delete b.categories;
+  if (cats.length) { if (plain.length) cats.unshift({ title: '', options: plain }); b.categories = cats; } else b.options = plain;
+}
+const TYPES = { choice: 'Výběr z možností', text: 'Psaná odpověď', number: 'Věk (číslo)', favorite: 'Jedna věc z předchozího výběru' };
+
+function renderBlock(m, mi, b, bi){
+  const box = el('div', { class: 'blk' });
+  const rerender = () => renderEditor();
+  box.append(el('div', { class: 'bh' }, el('span', { class: 'tag', text: TYPES[b.type] || b.type }), el('span', { class: 'grow muted', text: 'sloupec v Excelu: ' + b.id }),
+    el('button', { class: 'b s', title: 'Nahoru', disabled: bi === 0, onclick: () => { m.blocks.splice(bi - 1, 0, m.blocks.splice(bi, 1)[0]); pushPreview(mi); rerender(); } }, '↑'),
+    el('button', { class: 'b s', title: 'Dolů', disabled: bi === m.blocks.length - 1, onclick: () => { m.blocks.splice(bi + 1, 0, m.blocks.splice(bi, 1)[0]); pushPreview(mi); rerender(); } }, '↓'),
+    el('button', { class: 'b s danger', onclick: () => { if (confirm('Smazat otázku „' + b.question + '“?')) { m.blocks.splice(bi, 1); pushPreview(mi); rerender(); } } }, 'Smazat')));
+  box.append(field('Otázka', b, 'question', { goto: mi }));
+  box.append(check('Povinná (dítě musí odpovědět, pokud misi nepřeskočí)', b, 'required', null, mi));
+  if (b.type === 'choice') {
+    box.append(field('Možnosti – každá na nový řádek, emoji na začátek. Nadpis skupiny začni znakem #', null, null, { area: true, cls: 'opts', goto: mi,
+      get: () => optionsToText(b), set: v => textToOptions(b, v), help: 'Příklad:  🎧 Hudba   nebo   # Sport a pohyb' }));
+    const sel = el('select', { class: 't', style: 'max-width:260px' }, ...[[1, 'Jen jedna možnost'], [2, 'Nejvýš 2'], [3, 'Nejvýš 3'], [0, 'Kolik chce']].map(([v, t]) => el('option', { value: v, text: t })));
+    sel.value = String(b.max || 0); sel.addEventListener('change', () => { b.max = Number(sel.value); pushPreview(mi); });
+    box.append(el('label', { class: 'f', text: 'Kolik lze vybrat' }), sel);
+    const oc = el('input', { type: 'checkbox' }); oc.checked = !!b.other;
+    oc.addEventListener('change', () => { if (oc.checked) b.other = { label: 'Něco jiného', placeholder: 'Napiš vlastní odpověď' }; else delete b.other; pushPreview(mi); rerender(); });
+    box.append(el('label', { class: 'chk' }, oc, 'Povolit vlastní odpověď (políčko „Něco jiného“)'));
+    if (b.other) box.append(field('Popisek vlastní odpovědi', b.other, 'label', { goto: mi }));
+  }
+  if (b.type === 'text') {
+    box.append(field('Nápověda v políčku', b, 'placeholder', { goto: mi }));
+    box.append(check('Delší text (víc řádků)', b, 'multiline', null, mi));
+    box.append(check('Tohle je název klubu (ukáže se na průkazce na konci)', b, 'role', null, mi));
+    const roleChk = box.lastChild.querySelector('input'); roleChk.checked = b.role === 'clubName';
+    roleChk.onchange = () => { current.config.missions.forEach(mm => mm.blocks.forEach(x => { if (x.role === 'clubName') delete x.role; })); if (roleChk.checked) b.role = 'clubName'; pushPreview(mi); };
+  }
+  if (b.type === 'number') {
+    box.append(el('div', { class: 'row' }, el('div', { class: 'grow' }, field('Od', b, 'min', { type: 'number', goto: mi })), el('div', { class: 'grow' }, field('Do', b, 'max', { type: 'number', goto: mi }))));
+  }
+  if (b.type === 'favorite') {
+    const choices = current.config.missions.flatMap(mm => mm.blocks.filter(x => x.type === 'choice' && Number(x.max) !== 1));
+    const sel = el('select', { class: 't' }, ...choices.map(x => el('option', { value: x.id, text: x.question + ' (' + x.id + ')' })));
+    sel.value = b.from || ''; sel.addEventListener('change', () => { b.from = sel.value; pushPreview(mi); });
+    box.append(el('label', { class: 'f', text: 'Dítě vybírá z odpovědí na otázku' }), sel);
+  }
+  return box;
+}
+
+function renderMission(m, mi){
+  const ms = current.config.missions;
+  const open = mi === openMission;
+  const wrap = el('div', { class: 'mission' + (open ? ' open' : '') });
+  wrap.append(el('div', { class: 'mh', onclick: () => { openMission = open ? -1 : mi; renderEditor(); if (!open) pushPreview(mi); } },
+    el('span', { class: 'num', text: String(mi + 1) }), el('span', { class: 'ttl', text: m.title || '(bez názvu)' }),
+    el('span', { class: 'muted', text: m.blocks.length + ' ot.' }),
+    el('button', { class: 'b s', disabled: mi === 0, onclick: e => { e.stopPropagation(); ms.splice(mi - 1, 0, ms.splice(mi, 1)[0]); openMission = mi - 1; pushPreview(mi - 1); renderEditor(); } }, '↑'),
+    el('button', { class: 'b s', disabled: mi === ms.length - 1, onclick: e => { e.stopPropagation(); ms.splice(mi + 1, 0, ms.splice(mi, 1)[0]); openMission = mi + 1; pushPreview(mi + 1); renderEditor(); } }, '↓')));
+  if (!open) return wrap;
+  const body = el('div', { class: 'mb' });
+  body.append(field('Název mise', m, 'title', { goto: mi, onChange: () => { wrap.querySelector('.ttl').textContent = m.title; } }));
+  body.append(field('Co říká průvodce (bublina)', m, 'prompt', { area: true, goto: mi }));
+  const sk = el('input', { type: 'checkbox' }); sk.checked = m.skippable !== false;
+  sk.addEventListener('change', () => { m.skippable = sk.checked; pushPreview(mi); });
+  body.append(el('label', { class: 'chk' }, sk, 'Misi jde přeskočit (doporučeno – účast má být dobrovolná)'));
+  m.blocks.forEach((b, bi) => body.append(renderBlock(m, mi, b, bi)));
+  const typeSel = el('select', { class: 't', style: 'max-width:280px' }, ...Object.entries(TYPES).map(([v, t]) => el('option', { value: v, text: t })));
+  body.append(el('div', { class: 'row', style: 'margin-top:10px' }, typeSel, el('button', { class: 'b', onclick: () => {
+    const t = typeSel.value; const b = { id: uniqueId('otazka'), type: t, question: 'Nová otázka', required: true };
+    if (t === 'choice') { b.options = [{ emoji: '👍', text: 'Možnost 1' }, { emoji: '✨', text: 'Možnost 2' }]; b.max = 0; }
+    if (t === 'number') { b.min = 6; b.max = 19; }
+    if (t === 'favorite') { const c = current.config.missions.flatMap(mm => mm.blocks.filter(x => x.type === 'choice')); b.from = c.length ? c[0].id : ''; }
+    m.blocks.push(b); pushPreview(mi); renderEditor();
+  } }, '+ Přidat otázku')));
+  body.append(el('div', { class: 'row', style: 'margin-top:14px;justify-content:flex-end' }, el('button', { class: 'b s danger', onclick: () => {
+    if (!confirm('Smazat celou misi „' + m.title + '“?')) return; ms.splice(mi, 1); openMission = Math.min(mi, ms.length - 1); pushPreview(openMission); renderEditor(); } }, 'Smazat misi')));
+  wrap.append(body);
+  return wrap;
+}
+
+function renderEditor(){
+  const c = current.config;
+  c.missions.forEach(m => { m.blocks = m.blocks || []; m.blocks.forEach(b => { if (!b.id) b.id = uniqueId(b.question); }); });
+  const app = $('app'); const scroll = window.scrollY; app.innerHTML = '';
+  const s = server.find(x => x.id === c.id);
+  const left = el('div');
+  left.append(el('div', { class: 'row', style: 'margin-bottom:12px' },
+    el('button', { class: 'b', onclick: async () => { if (API && adminPw) { try { server = (await api({ action: 'seznam' })).pruzkumy || []; } catch(e){} } renderHome(); } }, '← Průzkumy'),
+    el('h2', { class: 'grow', style: 'margin:0 8px;font-size:22px', text: c.name || c.id }),
+    el('button', { class: 'b s', title: 'Založit nový průzkum se stejnými misemi', onclick: () => newSurvey(clone(c)) }, 'Duplikovat'),
+    s ? el('span', { class: 'tag ' + (s.aktivni ? 'on' : 'off'), text: s.aktivni ? 'sbírá data' : 'pozastaveno' }) : el('span', { class: 'tag draft', text: 'koncept' })));
+
+  // zveřejnění
+  const pub = el('div', { class: 'card' }, el('h2', { text: 'Zveřejnění a data' }));
+  if (s) {
+    const inp = el('input', { class: 't', readonly: true, value: gameUrl(c.id) });
+    pub.append(el('div', { class: 'muted', text: 'Odkaz pro děti:' }), el('div', { class: 'linkBox' }, inp, el('button', { class: 'b', onclick: () => { inp.select(); navigator.clipboard && navigator.clipboard.writeText(inp.value); flash('Odkaz zkopírován.'); } }, 'Kopírovat')));
+  }
+  const changed = !s || (current.publishedVersion || 0) < (c.version || 1) || current.dirty;
+  pub.append(el('div', { class: 'row', style: 'margin-top:12px' },
+    el('button', { class: 'b p', disabled: !API || !adminPw, onclick: publish }, s ? 'Zveřejnit změny' : 'Zveřejnit průzkum'),
+    s ? el('button', { class: 'b', disabled: !adminPw, onclick: () => setActive(!s.aktivni) }, s.aktivni ? 'Pozastavit sběr' : 'Znovu spustit sběr') : null,
+    s ? el('button', { class: 'b', disabled: !adminPw, onclick: exportExcel }, '⬇ Stáhnout Excel (' + s.pocet + ')') : null,
+    el('button', { class: 'b', onclick: () => download('klubomat-klic-' + c.id + '.json', new Blob([JSON.stringify({ pruzkum: c.id, klic: current.klic }, null, 1)], { type: 'application/json' })) }, 'Záloha klíče')));
+  if (!API || !adminPw) pub.append(el('p', { class: 'muted', text: !API ? 'Zveřejnit půjde po propojení s Apps Scriptem (NAVOD.md).' : 'Pro zveřejnění a data se přihlas heslem správce.' }));
+  if (s) pub.append(el('p', { class: 'muted', text: 'Změny otázek se projeví až po kliknutí na „Zveřejnit změny“. Neměň otázky v půlce sběru, pokud to není nutné – odpovědi by nebyly srovnatelné.' }));
+  left.append(pub);
+
+  // úvod
+  const intro = el('div', { class: 'card' }, el('h2', { text: 'Úvod a konec hry' }));
+  intro.append(el('div', { class: 'row' }, el('div', { class: 'grow' }, field('Podtitulek na úvodu', c.intro, 'title', { goto: -1 })), el('div', { style: 'width:120px' }, field('Průvodce (emoji)', c.mascot, 'emoji', { goto: -1 }))));
+  intro.append(field('Co říká průvodce na začátku', c.intro, 'text', { area: true, goto: -1, help: 'Značka {mise} se ve hře nahradí počtem misí.' }));
+  intro.append(field('Informace pro děti „Než začneš“ (odstavce odděl prázdným řádkem)', c.intro, 'info', { area: true, goto: -1, help: 'Musí tu zůstat: kdo se ptá a proč, že je hra dobrovolná, jde kdykoli skončit a otázky přeskočit, a ať děti nepíšou jména a kontakty.' }));
+  intro.append(field('Nadpis na konci', c.result, 'title', { goto: 999 }));
+  intro.append(field('Poděkování na konci', c.result, 'text', { area: true, goto: 999 }));
+  left.append(intro);
+
+  // mise
+  const mis = el('div', { class: 'card' }, el('h2', { text: 'Mise (' + c.missions.length + ')' }));
+  c.missions.forEach((m, mi) => mis.append(renderMission(m, mi)));
+  mis.append(el('button', { class: 'b', style: 'margin-top:8px', onclick: () => { c.missions.push({ title: 'Nová mise', prompt: 'Co tu má dítě udělat?', skippable: true, blocks: [] }); openMission = c.missions.length - 1; pushPreview(openMission); renderEditor(); } }, '+ Přidat misi'));
+  left.append(mis);
+
+  const right = el('div', { class: 'preview' }, el('div', { class: 'muted', style: 'margin:0 0 8px', text: 'Náhled na mobilu – můžeš v něm i klikat. Nic se neukládá.' }),
+    el('div', { class: 'phoneFrame' }, el('iframe', { id: 'pv', src: 'index.html?nahled=1', title: 'Náhled hry' })));
+  app.append(el('div', { class: 'grid' }, left, right));
+  window.scrollTo(0, scroll);
+  previewReady = false;
+}
+
+/* ---------- zveřejnění ---------- */
+function validateConfig(c){
+  const ids = new Set(); const problems = [];
+  c.missions.forEach((m, mi) => m.blocks.forEach(b => {
+    if (ids.has(b.id)) problems.push('Mise ' + (mi + 1) + ': sloupec „' + b.id + '“ je použitý dvakrát.'); ids.add(b.id);
+    if (b.type === 'choice' && !((b.options || []).length || (b.categories || []).some(x => x.options.length))) problems.push('Mise ' + (mi + 1) + ': otázka „' + b.question + '“ nemá žádné možnosti.');
+    if (b.type === 'favorite' && !c.missions.some(mm => mm.blocks.some(x => x.id === b.from))) problems.push('Mise ' + (mi + 1) + ': otázka „' + b.question + '“ odkazuje na neexistující výběr.');
+  }));
+  if (!c.missions.length) problems.push('Průzkum nemá žádnou misi.');
+  return problems;
+}
+async function publish(){
+  const c = current.config; const s = server.find(x => x.id === c.id);
+  const problems = validateConfig(c);
+  if (problems.length) return modal('Než zveřejníš, oprav prosím', [el('ul', null, ...problems.map(p => el('li', { text: p })))], [{ label: 'OK', primary: true, v: null }]);
+  if (s) c.version = (current.publishedVersion || c.version || 1) + 1;
+  try {
+    await api({ action: 'publikovat', config: c, klic: current.klic, aktivni: s ? s.aktivni : true });
+    current.publishedVersion = c.version; saveDraft();
+    server = (await api({ action: 'seznam' })).pruzkumy || [];
+    flash(s ? 'Změny jsou zveřejněné (verze ' + c.version + ').' : 'Průzkum je zveřejněný. Odkaz najdeš nahoře.');
+    renderEditor();
+  } catch (e) { flash(e.message, 'err'); }
+}
+async function setActive(on){
+  try { await api({ action: 'aktivni', id: current.config.id, aktivni: on }); server = (await api({ action: 'seznam' })).pruzkumy || []; renderEditor(); flash(on ? 'Sběr znovu běží.' : 'Sběr je pozastavený. Hra dětem ukáže, že průzkum skončil.'); }
+  catch (e) { flash(e.message, 'err'); }
+}
+
+/* ---------- export do Excelu ---------- */
+async function exportExcel(){
+  const c = current.config;
+  let r; try { r = await api({ action: 'export', id: c.id }); } catch (e) { return flash(e.message, 'err'); }
+  if (!r.radky.length) return flash('Zatím tu nejsou žádné odpovědi.', 'warn');
+  const pw = await askPassword('Odemknout data', 'Zadej heslo k datům průzkumu „' + (c.name || c.id) + '“. Data se rozšifrují jen tady v počítači.', false);
+  if (!pw) return;
+  let key; try { key = await K.unwrapPrivateKey(r.klic || current.klic, pw); } catch (e) { return flash(e.message, 'err'); }
+  const cfgCols = K.columnsFor(c);
+  const extraKeys = new Set();
+  const records = []; let bad = 0;
+  for (const row of r.radky) {
+    try { const p = await K.decryptRecord(key, row.data); records.push({ datum: row.datum, p }); Object.keys(p.odpovedi || {}).forEach(k => extraKeys.add(k)); }
+    catch (e) { bad++; }
+  }
+  cfgCols.forEach(col => extraKeys.delete(col.key));
+  const cols = cfgCols.concat([...extraKeys].map(k => ({ key: k, label: k + ' (starší verze otázek)', mission: '' })));
+  const head = ['datum', 'verze_hry', 'preskocene_mise', ...cols.map(x => x.key)];
+  const rows = [head];
+  records.forEach(({ datum, p }) => {
+    const a = p.odpovedi || {};
+    rows.push([datum, p.verze, (p.preskocene_mise || []).join(', '), ...cols.map(col => { const v = a[col.key]; return Array.isArray(v) ? v.join('; ') : (v ?? ''); })]);
+  });
+  const codebook = [['sloupec', 'otázka', 'mise'], ['datum', 'den přijetí odpovědi', ''], ['verze_hry', 'verze otázek při vyplnění', ''], ['preskocene_mise', 'čísla misí, které dítě přeskočilo', ''], ...cols.map(x => [x.key, x.label, x.mission])];
+  // malé skupiny věk × pohlaví
+  const ageB = c.missions.flatMap(m => m.blocks).find(b => b.type === 'number');
+  const genB = c.missions.flatMap(m => m.blocks).find(b => b.id === 'pohlavi');
+  let small = [];
+  if (ageB && genB) {
+    const cnt = {};
+    records.forEach(({ p }) => { const a = p.odpovedi || {}; const k = (a[ageB.id] ?? '?') + ' let · ' + (a[genB.id] || '?'); cnt[k] = (cnt[k] || 0) + 1; });
+    small = Object.entries(cnt).filter(([, v]) => v < 5);
+  }
+  const blob = K.makeXlsx([{ name: 'odpovedi', rows }, { name: 'otazky', rows: codebook }]);
+  download('klubomat-' + c.id + '-' + new Date().toISOString().slice(0, 10) + '.xlsx', blob);
+  const notes = [el('p', { text: 'Staženo ' + records.length + ' odpovědí.' + (bad ? ' ' + bad + ' záznamů se nepodařilo rozšifrovat.' : '') })];
+  if (small.length) notes.push(el('div', { class: 'notice warn', text: 'Pozor na malé skupiny: ' + small.length + ' kombinací věku a pohlaví má méně než 5 dětí (např. ' + small.slice(0, 3).map(x => x[0]).join(', ') + '). Ve zprávách je nezveřejňuj zvlášť, slučuj je do širších kategorií.' }));
+  notes.push(el('p', { class: 'muted', text: 'Soubor obsahuje odpovědi dětí v čitelné podobě. Ukládej ho jen na pracovní úložiště MMR a po skončení analýzy ho smaž.' }));
+  modal('Excel je stažený', notes, [{ label: 'Rozumím', primary: true, v: null }]);
+}
+
+renderHome();
+window.__studio = { get current(){ return current; }, exportExcel, textToOptions, optionsToText };
+})();
+</script>
+</body>
+</html>
